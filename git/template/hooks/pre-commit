@@ -21,12 +21,6 @@ if [ "$include_path_current" != "$include_path_new" ]; then
     exit 1
 fi
 
-user_email=$(git config --local --includes --get --default="" user.email)
-if [ -z "$user_email" ]; then
-    echo "error: \`user.email\` not set."
-    exit 1
-fi
-
 user_signing_key=$(git config --local --includes --get --default="" user.signingkey)
 if [ -z "$user_signing_key" ]; then
     echo "error: \`user.signingkey\` not set."
@@ -34,4 +28,5 @@ if [ -z "$user_signing_key" ]; then
 fi
 
 user_name=$(git config --get user.name)
+user_email=$(git config --get user.email)
 echo "Committing as $user_name <$user_email>..."

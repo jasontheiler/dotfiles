@@ -1,3 +1,5 @@
 [user]
 	# email = <email>
-	# signingkey = <path_to_ssh_public_key>
+	# signingkey = <path-to-or-plain-ssh-public-key>
+[gpg "ssh"]
+	# program = <path-to-op-ssh-sign>

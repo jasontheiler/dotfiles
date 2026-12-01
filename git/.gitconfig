@@ -27,5 +27,5 @@
 	autoupdate = true
 	enabled = true
 [user]
-	email = "jason.theiler@example.com"
+	email = git@jasontheiler.com
 	name = Jason Theiler
