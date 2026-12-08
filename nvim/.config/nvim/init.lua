@@ -251,36 +251,30 @@ require("mason-lspconfig").setup({
     "nil_ls",
     "postgres_lsp",
     "taplo",
+    "ts_ls",
     "yamlls",
   },
   automatic_enable = true,
 })
-
-local function deno_or_prettier(buf)
-  if vim.fs.root(buf, { "deno.json", "deno.jsonc" }) then
-    return { "deno_fmt" }
-  end
-  return { "prettier" }
-end
 
 require("conform").setup({
   default_format_opts = {
     lsp_format = "fallback",
   },
   formatters_by_ft = {
-    css = deno_or_prettier,
+    css = { "oxfmt" },
     fish = { "fish_indent" },
-    html = deno_or_prettier,
-    javascript = deno_or_prettier,
-    javascriptreact = deno_or_prettier,
-    json = deno_or_prettier,
-    jsonc = deno_or_prettier,
-    markdown = deno_or_prettier,
+    html = { "oxfmt" },
+    javascript = { "oxfmt" },
+    javascriptreact = { "oxfmt" },
+    json = { "oxfmt" },
+    jsonc = { "oxfmt" },
+    markdown = { "oxfmt" },
     rust = { "dioxus", "rustfmt" },
-    scss = deno_or_prettier,
-    typescript = deno_or_prettier,
-    typescriptreact = deno_or_prettier,
-    yaml = deno_or_prettier,
+    scss = { "oxfmt" },
+    typescript = { "oxfmt" },
+    typescriptreact = { "oxfmt" },
+    yaml = { "oxfmt" },
   },
 })
 
@@ -444,7 +438,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 })
 
 vim.lsp.enable({
-  "denols",
   "rust_analyzer",
 })
 
@@ -480,7 +473,6 @@ vim.lsp.config("rust_analyzer", {
 -- See:
 --   - https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#ts_ls
 --   - https://github.com/vuejs/language-tools#hybrid-mode-configuration-requires-vuelanguage-server-version-200
---   - https://docs.deno.com/runtime/getting_started/setup_your_environment/#neovim-0.6%2B-using-the-built-in-language-server
 vim.lsp.config("ts_ls", {
   init_options = {
     plugins = {
