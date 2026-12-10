@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-TMUX_VERSION=${TMUX_VERSION:-3.8}
+TMUX_VERSION=${TMUX_VERSION:-3.8a}
 PREFIX=${PREFIX:-$HOME/.local}
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
 PATCHES="$SCRIPT_DIR/tmux-${TMUX_VERSION}-*.patch"
