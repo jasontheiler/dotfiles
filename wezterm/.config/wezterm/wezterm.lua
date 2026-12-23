@@ -34,33 +34,6 @@ config.keys = {
 
 config.color_scheme = "Catppuccin Neo"
 config.color_schemes = {
-  ["Catppuccin Neo"] = {
-    foreground = "#E0E2EA",
-    background = "#14161B",
-    cursor_border = "#B3F6C0",
-    cursor_bg = "#B3F6C0",
-    cursor_fg = "#14161B",
-    ansi = {
-      "#45475D", -- black
-      "#FF87BC", -- red
-      "#B3F6C0", -- green
-      "#F9E6C0", -- yellow
-      "#A6DBFF", -- blue
-      "#E3AAFF", -- magenta
-      "#8CF8F7", -- cyan
-      "#E0E2EA", -- white
-    },
-    brights = {
-      "#45475D", -- black
-      "#FF87BC", -- red
-      "#B3F6C0", -- green
-      "#F9E6C0", -- yellow
-      "#A6DBFF", -- blue
-      "#E3AAFF", -- magenta
-      "#8CF8F7", -- cyan
-      "#E0E2EA", -- white
-    },
-  },
   ["Gruvbox Material"] = {
     foreground = "#D4BE98",
     background = "#282828",
