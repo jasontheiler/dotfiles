@@ -1,4 +1,4 @@
-local augroup_user = vim.api.nvim_create_augroup("user", { clear = true })
+vim.loader.enable()
 
 vim.g.mapleader = " "
 
@@ -30,13 +30,6 @@ vim.o.laststatus = 3
 vim.diagnostic.config({
   severity_sort = true,
   virtual_text = true,
-})
-
-vim.filetype.add({
-  pattern = {
-    [".*[tT]iltfile"] = "starlark",
-    ["ghostty/(themes/.+|config)"] = "config",
-  },
 })
 
 require("vim._core.ui2").enable({
@@ -158,7 +151,7 @@ vim.api.nvim_set_hl(0, "TelescopeBorder", { link = "PmenuBorder" })
 vim.api.nvim_set_hl(0, "TelescopePromptPrefix", { link = "Pmenu" })
 vim.api.nvim_set_hl(0, "TelescopeSelection", { link = "PmenuSel" })
 vim.api.nvim_set_hl(0, "TextEdit", { bg = hl_non_text.fg })
-vim.api.nvim_set_hl(0, "VertSplit", { link = "NonText" })
+vim.api.nvim_set_hl(0, "WinSeperator", { link = "NonText" })
 
 require("nvim-autopairs").setup()
 
@@ -250,8 +243,8 @@ require("mason-lspconfig").setup({
     "marksman",
     "nil_ls",
     "postgres_lsp",
-    "taplo",
-    "ts_ls",
+    "tombi",
+    "tsc",
     "yamlls",
   },
   automatic_enable = true,
@@ -279,16 +272,32 @@ require("conform").setup({
 })
 
 vim.schedule(function()
-  vim.opt.clipboard = "unnamedplus"
+  vim.o.clipboard = "unnamedplus"
 end)
+
+local augroup_user = vim.api.nvim_create_augroup("user", { clear = true })
+
+vim.api.nvim_create_autocmd("PackChanged", {
+  group = augroup_user,
+  callback = function(args)
+    if args.data.spec.name == "nvim-treesitter" and args.data.kind == "update" then
+      vim.cmd.TSUpdate()
+    end
+  end,
+})
 
 vim.api.nvim_create_autocmd("FileType", {
   group = augroup_user,
-  pattern = require("nvim-treesitter").get_available(),
   callback = function(args)
-    require("nvim-treesitter").install(vim.bo[args.buf].filetype):await(function()
-      vim.treesitter.start(args.buf)
-      vim.bo[args.buf].indentexpr = require('nvim-treesitter').indentexpr
+    local treesitter = require("nvim-treesitter")
+    local lang = vim.treesitter.language.get_lang(args.match)
+    if not lang or not vim.list_contains(treesitter.get_available(), lang) then
+      return
+    end
+
+    treesitter.install(lang):await(function()
+      vim.treesitter.start(args.buf, lang)
+      vim.bo[args.buf].indentexpr = treesitter.indentexpr
     end)
   end,
 })
@@ -319,7 +328,7 @@ vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
   end,
 })
 
-vim.api.nvim_create_autocmd({ "BufLeave", "BufWinLeave" }, {
+vim.api.nvim_create_autocmd("BufLeave", {
   group = augroup_user,
   callback = function(args)
     local cursor = vim.api.nvim_win_get_cursor(0)
@@ -343,34 +352,17 @@ vim.api.nvim_create_autocmd("QuitPre", {
 })
 
 vim.api.nvim_create_user_command("ToggleDiagnostics", function()
-  if vim.diagnostic.is_enabled({ bufnr = 0 }) then
-    vim.diagnostic.enable(false, { bufnr = 0 })
-    vim.notify("Disabled diagnostics", vim.log.levels.INFO)
-  else
-    vim.diagnostic.enable(true, { bufnr = 0 })
-    vim.notify("Enabled diagnostics", vim.log.levels.INFO)
-  end
+  local is_enabled = vim.diagnostic.is_enabled({ bufnr = 0 })
+  vim.diagnostic.enable(not is_enabled, { bufnr = 0 })
+  vim.notify(is_enabled and "Disabled diagnostics" or "Enabled diagnostics", vim.log.levels.INFO)
 end, {})
 
 vim.keymap.set({ "n", "v" }, "<Space>", "<Nop>")
-vim.keymap.set("v", "<Leader>p", "\"_dP", { desc = "Paste (without yank)" })
 vim.keymap.set("n", "<Leader>n", ":e ${HOME}/notes.md<Enter>", { silent = true, desc = "Notes" })
 
 vim.keymap.set("n", "<Leader>bx", function()
-  local file_name = vim.api.nvim_buf_get_name(0)
-  local modified = vim.api.nvim_get_option_value("modified", { buf = 0 })
-  if file_name == "" or not modified then
-    vim.cmd.bdelete({ bang = true })
-    return
-  end
-  local choice = vim.fn.confirm("Buffer has unwritten changes…", "&Write\n&Don't write")
-  if choice == 0 then
-    return
-  end
-  if choice == 1 then
-    vim.cmd.write()
-  end
-  vim.cmd.bdelete({ bang = true })
+  local unnamed = vim.api.nvim_buf_get_name(0) == ""
+  vim.cmd.bdelete({ bang = unnamed, mods = { confirm = not unnamed } })
 end, { desc = "Close current buffer" })
 
 vim.keymap.set("n", "<Leader>d", vim.diagnostic.open_float, { desc = "Diagnostics" })
@@ -411,41 +403,15 @@ keymap_picker("<Leader>sd", require("telescope.builtin").diagnostics, { desc = "
 
 keymap_picker("<Leader>gc", require("telescope.builtin").git_bcommits, { desc = "Buffer commits" })
 
-vim.api.nvim_create_autocmd("LspAttach", {
-  group = augroup_user,
-  callback = function(args)
-    keymap_picker("grd", require("telescope.builtin").lsp_definitions, {
-      buffer = args.buf,
-      desc = "Definitions",
-    })
-    keymap_picker("grr", require("telescope.builtin").lsp_references, {
-      buffer = args.buf,
-      desc = "References",
-    })
-    keymap_picker("gri", require("telescope.builtin").lsp_implementations, {
-      buffer = args.buf,
-      desc = "Implementations",
-    })
-    keymap_picker("grt", require("telescope.builtin").lsp_type_definitions, {
-      buffer = args.buf,
-      desc = "Type definitions",
-    })
-    keymap_picker("gO", require("telescope.builtin").lsp_document_symbols, {
-      buffer = args.buf,
-      desc = "Document symbols",
-    })
-  end,
-})
+keymap_picker("grd", require("telescope.builtin").lsp_definitions, { desc = "Definitions", })
+keymap_picker("grr", require("telescope.builtin").lsp_references, { desc = "References", })
+keymap_picker("gri", require("telescope.builtin").lsp_implementations, { desc = "Implementations", })
+keymap_picker("grt", require("telescope.builtin").lsp_type_definitions, { desc = "Type definitions", })
+keymap_picker("gO", require("telescope.builtin").lsp_document_symbols, { desc = "Document symbols", })
 
 vim.lsp.enable({
   "rust_analyzer",
 })
-
--- See: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#clangd
-vim.lsp.config("clangd", { filetypes = { "c", "cpp", "objc", "objcpp", "cuda" } })
-
--- See: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#html
-vim.lsp.config("html", { filetypes = { "html" } })
 
 -- See: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#lua_ls
 vim.lsp.config("lua_ls", {
@@ -468,23 +434,6 @@ vim.lsp.config("rust_analyzer", {
       check = { command = "clippy" },
     },
   },
-})
-
--- See:
---   - https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#ts_ls
---   - https://github.com/vuejs/language-tools#hybrid-mode-configuration-requires-vuelanguage-server-version-200
-vim.lsp.config("ts_ls", {
-  init_options = {
-    plugins = {
-      {
-        name = "@vue/typescript-plugin",
-        location = vim.fn.expand("$MASON/packages/vue-language-server/node_modules/@vue/language-server/"),
-        languages = { "vue" },
-      },
-    },
-  },
-  filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
-  root_markers = { "package.json", "tsconfig.json" },
 })
 
 -- See: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#yamlls
